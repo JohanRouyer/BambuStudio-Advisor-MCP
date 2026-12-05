@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from bambu_mcp import analysis, config, history, materials, presets, slicer
+from bambu_mcp import analysis, config, history, materials, presets, slicer, threemf
 
 PS = {"layer_height": "0.2", "initial_layer_print_height": "0.2", "nozzle_diameter": ["0.4"],
       "line_width": "0.42", "outer_wall_line_width": "0.42", "inner_wall_line_width": "0.45",
@@ -130,3 +130,33 @@ def test_printer_settings_from_the_plugin_override_config(isolated_config, monke
     monkeypatch.setenv("BAMBU_PRINTER_SERIAL", "")  # Empty plugin setting: config.json wins.
     monkeypatch.setenv("BAMBU_PRINTER_ACCESS_CODE", "${user_config.printer_access_code}")  # Left unsubstituted.
     assert config.printer() == {"host": "10.0.0.5", "serial": "S1"}
+
+
+def test_converting_an_a1_mini_project_makes_its_process_accept_the_new_printer(monkeypatch):
+    p1s = {"printer_model": "Bambu Lab P1S", "printable_area": ["0x0", "256x0", "256x256", "0x256"]}
+    monkeypatch.setattr(presets, "resolve", lambda kind, name: dict(p1s))
+    ps = {"printer_model": "Bambu Lab A1 mini", "printer_settings_id": "Bambu Lab A1 mini 0.4 nozzle",
+          "printable_area": ["0x0", "180x0", "180x180", "0x180"],
+          "print_settings_id": "0.20mm Standard @BBL A1M", "layer_height": "0.2",
+          "print_compatible_printers": ["Bambu Lab A1 mini 0.4 nozzle"],
+          "different_settings_to_system": ["enable_support", "", "nozzle_type"]}
+    changes = threemf._set_machine(ps, "Bambu Lab P1S 0.4 nozzle")
+    assert [c["key"] for c in changes] == ["printer_settings_id", "print_compatible_printers"]
+    assert ps["printer_settings_id"] == "Bambu Lab P1S 0.4 nozzle" and ps["printable_area"][2] == "256x256"
+    # The CLI refuses (code -17) a process whose compatible printers leave out the project's printer.
+    assert ps["print_compatible_printers"] == ["Bambu Lab A1 mini 0.4 nozzle", "Bambu Lab P1S 0.4 nozzle"]
+    # The process itself is kept, with its differences from the system preset.
+    assert ps["print_settings_id"] == "0.20mm Standard @BBL A1M" and ps["layer_height"] == "0.2"
+    assert ps["different_settings_to_system"] == ["enable_support", "", ""]
+    # Same printer model: nothing to convert. An empty list means "every printer" and is left alone.
+    assert threemf._set_machine(ps, "Bambu Lab P1S 0.4 nozzle") == []
+    other = {"printer_model": "Bambu Lab X1 Carbon", "print_compatible_printers": []}
+    assert [c["key"] for c in threemf._set_machine(other, "Bambu Lab P1S 0.4 nozzle")] == ["printer_settings_id"]
+
+
+def test_cli_failure_without_result_json_gets_a_readable_message():
+    assert slicer._signed(4294967279) == -17 and slicer._signed(0) == 0 and slicer._signed(-2) == -2
+    assert "not compatible with the printer" in slicer.cli_error(-17)
+    assert slicer.cli_error(-17, "Slicing failed: empty layer") == "Slicing failed: empty layer"
+    assert "code -999" in slicer.cli_error(-999)
+    assert slicer.cli_error(0, "Success.") == "Success." and slicer.cli_error(0) is None

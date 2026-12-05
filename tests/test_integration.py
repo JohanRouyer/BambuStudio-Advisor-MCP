@@ -108,6 +108,22 @@ def test_other_printer_project_is_converted_to_p1s(tmp_path):
     assert not any(f.endswith(".gcode") for f in r["files"])  # G-code only inside result.3mf.
 
 
+
+def test_a1_mini_project_is_converted_to_p1s(tmp_path):
+    """An A1 mini process only lists the A1 mini as compatible: the CLI refused it on a P1S (code -17)."""
+    stl = write_stl(box(20, 20, 20), tmp_path / "c.stl")
+    a1m = slicer.run([str(stl)], "Bambu Lab A1 mini 0.4 nozzle", "0.20mm Standard @BBL A1M",
+                     ["Bambu PLA Basic @BBL A1M"], {"wall_loops": "3"}, arrange=True)
+    assert a1m["return_code"] == 0, a1m.get("message")
+    r = slicer.run([a1m["project_3mf"]])
+    assert r["return_code"] == 0, r.get("message")
+    assert r["plates"][0]["time_s"] > 0
+    s = threemf.get_settings(r["project_3mf"],
+                             "printer_settings_id printer_model print_settings_id print_compatible_printers wall_loops")
+    assert s["printer_settings_id"] == MACHINE and s["printer_model"] == "Bambu Lab P1S"
+    assert s["print_settings_id"] == "0.20mm Standard @BBL A1M" and s["wall_loops"] == "3"
+    assert MACHINE in s["print_compatible_printers"]
+
 def test_prepare_flips_funnel_and_skips_supports(tmp_path):
     r = prepare.prepare([str(write_stl(funnel(), tmp_path / "f.stl"))], material="PETG", copies=2)
     assert r["ok"], r.get("stderr")
