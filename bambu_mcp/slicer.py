@@ -13,6 +13,44 @@ from pathlib import Path
 from . import analysis, config, history, materials, presets, threemf
 
 
+# Bambu Studio CLI return codes (src/BambuStudio.cpp). When it fails this early it writes neither
+# result.json nor anything on stdout / stderr: the code is all there is to explain the failure.
+CLI_ERRORS = {
+    -1: "environment setup error",
+    -2: "invalid command line parameters",
+    -3: "input file not found",
+    -4: "invalid file order (the 3MF project must come first)",
+    -5: "invalid preset file, could not be parsed",
+    -6: "invalid model file, could not be parsed",
+    -7: "invalid printer technology",
+    -8: "unsupported operation",
+    -9: "copying objects failed",
+    -10: "scaling to fit failed",
+    -11: "STL export failed",
+    -12: "OBJ export failed",
+    -13: "3MF export failed",
+    -14: "out of memory",
+    -15: "switching the printer of this 3MF is not supported",
+    -16: "the 3MF's new printer is not supported",
+    -17: "the project's process preset is not compatible with the printer",
+    -18: "invalid values found in the 3MF",
+}
+
+
+def _signed(code: int) -> int:
+    """Windows reports a negative exit code as unsigned 32-bit (4294967279 for -17)."""
+    return code - 2**32 if code >= 2**31 else code
+
+
+def cli_error(code: int, error_string: str | None = None) -> str | None:
+    """The CLI's own message, else a readable reason for a failed run."""
+    if error_string or code == 0:
+        return error_string
+    reason = CLI_ERRORS.get(code)
+    return (f"Bambu Studio CLI failed with code {code}: {reason}." if reason
+            else f"Bambu Studio CLI failed with code {code} and gave no details.")
+
+
 def _flatten(kind: str, name: str, overrides: dict | None, dest: Path) -> list:
     """Write the fully resolved preset: the CLI does not know about user presets."""
     cfg = presets.resolve(kind, name)
@@ -189,8 +227,9 @@ def run(models: list[str], machine: str | None = None, process: str | None = Non
                 produced.append(str(dest / f.name))
     shutil.rmtree(work, ignore_errors=True)
 
-    summary = {"return_code": result_json.get("return_code", proc.returncode),
-               "message": result_json.get("error_string"), "cli_seconds": elapsed,
+    code = _signed(int(result_json.get("return_code", proc.returncode)))
+    summary = {"return_code": code, "message": cli_error(code, result_json.get("error_string")),
+               "cli_seconds": elapsed,
                "output_dir": str(dest), "files": produced, "overrides_applied": applied}
     plates = []
     for p in result_json.get("sliced_plates", []):

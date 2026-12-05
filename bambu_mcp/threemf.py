@@ -173,19 +173,28 @@ def is_project(path: str) -> bool:
         return PROJECT in z.namelist()
 
 
-def _set_machine(ps: dict, machine: str) -> dict | None:
+def _set_machine(ps: dict, machine: str) -> list[dict]:
     """Replace the project's printer part with the `machine` preset, keeping process and filaments.
     Nothing to do if the project already targets that model (derived user preset included)."""
     cfg = presets.resolve("machine", machine)
     if ps.get("printer_model") == cfg.get("printer_model"):
-        return None
+        return []
     before = ps.get("printer_settings_id")
     ps.update(cfg)
     ps["printer_settings_id"] = machine
     diffs = ps.get("different_settings_to_system")
     if isinstance(diffs, list) and diffs:
         diffs[-1] = ""  # Last slot: differences from the machine preset, which no longer exist.
-    return {"key": "printer_settings_id", "before": before, "after": machine}
+    changes = [{"key": "printer_settings_id", "before": before, "after": machine}]
+    # The CLI refuses a process whose compatible printers leave out the project's printer (code -17):
+    # an A1 mini process only lists the A1 mini, an X1C one already lists the P1S. The process
+    # settings are kept as they are, so the new printer is only added to that list.
+    compat = ps.get("print_compatible_printers")
+    if isinstance(compat, list) and compat and machine not in compat:
+        ps["print_compatible_printers"] = compat + [machine]
+        changes.append({"key": "print_compatible_printers", "before": compat,
+                        "after": ps["print_compatible_printers"]})
+    return changes
 
 
 def edit(path: str, settings: dict | None = None, object_settings: dict | None = None,
@@ -199,10 +208,7 @@ def edit(path: str, settings: dict | None = None, object_settings: dict | None =
         if PROJECT not in names:
             raise ValueError("No Bambu settings in this 3MF: turn it into a project with slice_model first.")
         ps = json.loads(z.read(PROJECT))
-        changes: list = []
-        converted = _set_machine(ps, machine) if machine else None
-        if converted:
-            changes.append(converted)
+        changes: list = _set_machine(ps, machine) if machine else []
         if settings:
             normalized, setting_changes = presets.apply_settings(ps, settings)
             changes += setting_changes
