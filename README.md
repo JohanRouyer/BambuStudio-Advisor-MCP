@@ -234,6 +234,9 @@ The PC and the printer must be on the same network.
 | `check_settings` | Checks a 3MF without slicing: flow, actual speeds, cooling, pitfalls |
 | `get_3mf_settings` | Every setting of a 3MF project, filterable by keyword |
 | `edit_3mf` | Edited copy of a 3MF (`<name>_claude.3mf`), global or per-object settings |
+| `open_projects` | Projects open in Bambu Studio right now: file path and whether changes are unsaved |
+| `list_objects` | Every object of a 3MF with its real size (mm), position, plate and filament colour |
+| `resize_objects` | Copy of a 3MF with objects resized: to a size, by a factor, or to match another object (`fit_to`), alone or as a group |
 | `list_presets` | Process / filament / machine presets compatible with your default printer |
 | `get_preset` | Settings of a preset, inheritance resolved |
 | `compare_presets` | Differences between two presets |
