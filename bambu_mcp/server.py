@@ -7,7 +7,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from . import analysis, config, defaults, geometry, history, materials, prepare, presets, printer, slicer, threemf
+from . import (analysis, config, defaults, geometry, history, layout, materials, prepare, presets, printer, slicer,
+               stretch, threemf)
 
 Kind = Literal["process", "filament", "machine"]
 Goal = Literal["quality", "balanced", "speed", "strength", "light"]
@@ -168,6 +169,93 @@ def edit_3mf(path: Path3mf,
     measure the effect of settings, use slice_model or compare_slices instead (they never modify
     the original)."""
     return threemf.edit(path, settings, object_settings, output_path)
+
+
+@mcp.tool(title="Projects open in Bambu Studio", annotations=READ)
+def open_projects() -> dict:
+    """List the projects open in Bambu Studio right now: window title, the 3MF file path and whether
+    it has unsaved changes. Read-only. Use it to find the file of "the project I have open"; the other
+    tools read the file on disk, so when unsaved_changes is true ask the user to save (Ctrl+S) first."""
+    return layout.open_projects()
+
+
+@mcp.tool(title="List objects with sizes", annotations=READ)
+def list_objects(path: Path3mf) -> dict:
+    """List every object of a 3MF project with its real size in mm (scale and rotation applied),
+    position, plate, scale factors and filament slot/colour (with a colour name, e.g. "red").
+    Read-only. Use it to find an object by its colour or size and before resize_objects."""
+    return layout.objects(path)
+
+
+@mcp.tool(title="Resize objects", annotations=OUTPUT)
+def resize_objects(path: Path3mf,
+                   objects: Annotated[list[str], Field(
+                       description='Object names or ids to resize (a name part works, e.g. "ceinture"); '
+                                   '["*"] = every object except the fit_to target.')],
+                   size: Annotated[list[float | None] | None, Field(
+                       description="Target size [x, y, z] in mm; null leaves an axis unchanged.")] = None,
+                   scale: Annotated[float | list[float | None] | None, Field(
+                       description="Scale factor: one number, or [x, y, z].")] = None,
+                   fit_to: Annotated[str | None, Field(
+                       description="Name or id of an object whose size (on `axes`) the objects must match, "
+                                   "e.g. a box drawn as a guide.")] = None,
+                   reference: Annotated[str | None, Field(
+                       description="Group mode: the object whose size is matched to `size`/`fit_to`; the "
+                                   "same factors are then applied to every object, so parts of an assembly "
+                                   "keep fitting together. Omit to resize each object on its own.")] = None,
+                   axes: Annotated[str, Field(
+                       description='Axes to change: "xyz", "xy" (keep the height), "z"...')] = "xyz",
+                   keep_proportions: Annotated[bool, Field(
+                       description="Use one factor for all axes (the smallest), so nothing is stretched.")] = False,
+                   margin: Annotated[float, Field(
+                       description="With fit_to: mm left free on each side.", ge=0)] = 0.0,
+                   align_to_target: Annotated[bool, Field(
+                       description="With fit_to: also move the objects onto the target (same centre, same "
+                                   "bottom if z is in axes).")] = False,
+                   output_path: Annotated[str | None, Field(
+                       description="Where to write the copy. Default: <name>_claude.3mf next to the original. "
+                                   "Passing the original's path replaces it: only with the user's agreement.")] = None,
+                   ) -> dict:
+    """Write a copy of a 3MF project with objects resized: to a size in mm, by a scale factor, or to
+    match another object (fit_to). Objects grow around their centre and stay on the plate. Returns
+    each object's factors and size before/after. The original is left untouched unless output_path is
+    its own path. Use list_objects first to get names and sizes."""
+    return layout.resize(path, objects, size, scale, fit_to, reference, axes, keep_proportions, margin,
+                         align_to_target, output_path)
+
+
+@mcp.tool(title="Lengthen an assembly without distorting its details", annotations=OUTPUT)
+def stretch_assembly(path: Path3mf,
+                     size: Annotated[list[float | None], Field(
+                         description="Target size [x, y, z] in mm of the reference part, in the assembly's "
+                                     "axes; null leaves an axis as is.")],
+                     reference: Annotated[str, Field(
+                         description='Name or id of the part that sets the size, e.g. the box body.')],
+                     assembly: Annotated[str | None, Field(
+                         description="Name or id of an object whose parts are the assembled pieces (a copy of "
+                                     "each object, in place). Omit to use Bambu Studio's Assembly view.")] = None,
+                     rigid: Annotated[list[str] | None, Field(
+                         description="Parts only moved, never deformed. Parts that do not meet the reference "
+                                     "(a bow resting on the lid) are added automatically.")] = None,
+                     keep: Annotated[list[str] | None, Field(
+                         description="Parts that must keep their size on every axis.")] = None,
+                     keep_ratio: Annotated[float, Field(
+                         description="Along an axis, parts smaller than this fraction of the reference keep "
+                                     "their size (bands, buckles, labels).", ge=0, le=1)] = 0.3,
+                     min_zone: Annotated[float, Field(
+                         description="Shortest plain slice (mm) allowed to change length.", ge=0)] = 5.0,
+                     output_path: Annotated[str | None, Field(
+                         description="Where to write the copy. Default: <name>_claude.3mf next to the original. "
+                                     "Passing the original's path replaces it: only with the user's agreement.")] = None,
+                     ) -> dict:
+    """Write a copy of a multi-part 3MF project where the assembled object gets a new size (e.g. a square
+    gift box made rectangular) without distorting its details: only plain slices (flat along the axis,
+    with no small part on them) change length, so every fit between parts is kept, bands and buckles keep
+    their width and parts resting on top are only moved. Needs the parts placed as in the finished object:
+    Bambu Studio's Assembly view, or `assembly`. Returns the slices changed per axis and every part's size
+    before/after. Use resize_objects for a plain uniform resize."""
+    return stretch.stretch(path, size, reference, assembly, rigid, keep, keep_ratio, min_zone,
+                           output_path=output_path)
 
 
 @mcp.tool(title="Slice a model", annotations=OUTPUT)
