@@ -7,8 +7,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from . import (analysis, config, defaults, geometry, history, layout, materials, prepare, presets, printer, slicer,
-               stretch, threemf)
+from . import (analysis, config, defaults, geometry, history, layout, materials, prepare, presets, preview, printer,
+               slicer, stretch, threemf)
 
 Kind = Literal["process", "filament", "machine"]
 Goal = Literal["quality", "balanced", "speed", "strength", "light"]
@@ -223,6 +223,25 @@ def resize_objects(path: Path3mf,
     return layout.resize(path, objects, size, scale, fit_to, reference, axes, keep_proportions, margin,
                          align_to_target, output_path)
 
+
+@mcp.tool(title="Add a plate showing the assembled object", annotations=OUTPUT)
+def assemble_preview(path: Path3mf,
+                     objects: Annotated[list[str] | None, Field(
+                         description="Names or ids of the parts to show. Omit for every object placed in "
+                                     "Bambu Studio's Assembly view.")] = None,
+                     name: Annotated[str, Field(description="Name of the assembled object.")] = "Assembled",
+                     plate_name: Annotated[str, Field(
+                         description="Name of the new plate.")] = "Assembled - do not print",
+                     output_path: Annotated[str | None, Field(
+                         description="Where to write the copy. Default: <name>_claude.3mf next to the original. "
+                                     "Passing the original's path replaces it: only with the user's agreement.")] = None,
+                     ) -> dict:
+    """Write a copy of a multi-part 3MF project with one more plate that shows the finished object: every
+    part where Bambu Studio's Assembly view puts it, gathered in one object, each part in its own filament
+    colour. It is a preview to look at in Bambu Studio (or in the plate thumbnail after slicing), not a
+    plate to print. Needs the parts arranged in the Assembly view. Returns the plate number, the
+    assembled size and the parts."""
+    return preview.assemble(path, objects, name, plate_name, output_path)
 
 @mcp.tool(title="Lengthen an assembly without distorting its details", annotations=OUTPUT)
 def stretch_assembly(path: Path3mf,

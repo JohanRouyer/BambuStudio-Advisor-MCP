@@ -52,6 +52,9 @@ your printer, build plate and usual filament. Recipes are tuned on a 0.4 mm nozz
 - **Filament swap**: applies your filament (temperatures, build plate, flow, cooling) to any project.
 - **Checks**: volumetric flow and actual speed per line type, layers too thick, cooling, lightning
   infill, pitfalls per material.
+- **Resizing**: resize objects to a size, by a factor or to match another object; or give an assembled
+  multi-part project a new size **without distorting its details** (bands, buckles, fits between parts).
+- **Assembled preview**: a plate that shows the finished object, every part in place and in its colour.
 - **Presets**: read, compare, create or modify your Bambu Studio presets (with backups).
 - **Printer** (optional): status over the local network, temperatures, AMS, HMS errors, read-only.
 
@@ -238,6 +241,7 @@ The PC and the printer must be on the same network.
 | `list_objects` | Every object of a 3MF with its real size (mm), position, plate and filament colour |
 | `resize_objects` | Copy of a 3MF with objects resized: to a size, by a factor, or to match another object (`fit_to`), alone or as a group |
 | `stretch_assembly` | Copy of a multi-part 3MF where the assembled object gets a new size without distorting its details: only plain slices change length, fits are kept, bands keep their width, parts on top are just moved |
+| `assemble_preview` | Copy of a multi-part 3MF with one more plate showing the finished object: every part where the Assembly view puts it, each in its filament colour |
 | `list_presets` | Process / filament / machine presets compatible with your default printer |
 | `get_preset` | Settings of a preset, inheritance resolved |
 | `compare_presets` | Differences between two presets |
@@ -283,6 +287,40 @@ Every slice targets your default printer. A project made for another model is co
 slicing: only the printer part changes (start and end G-code, model, nozzle). An STL without presets
 gets your printer, its standard process and your usual filament. The part analysis uses your
 printer's build volume (180 × 180 × 180 mm for an A1 mini, for example).
+
+### Resizing
+
+Three ways, from the simplest:
+
+- **`resize_objects`**: one or several objects to a size in mm (`[200, null, null]` keeps the other
+  axes in proportion), by a factor (`1.5`), or to the size of another object (`fit_to`, e.g. a lid on
+  its box, with an optional `margin`). A group of objects is resized as one block, so they keep their
+  relative positions.
+- **`stretch_assembly`**: for an object printed in several parts that fit together (a box, its lid, a
+  band, a buckle, a bow). Ask for a new size of one part, e.g. the box `[200, 80, null]`: only the
+  *plain slices* change length, the ones where every surface is flat along that axis and no small
+  part lies. Every fit between parts is kept to the tenth of a millimetre, bands and buckles keep their
+  width, and parts resting on top (the bow) are only moved. The report lists the slices that changed and
+  every part's size before and after.
+
+| Assembled square gift (100 mm) | `stretch_assembly` to 200 × 80 mm |
+|---|---|
+| <img src="docs/assemble_preview.png" alt="A square gift box: tray, box, black belt, white band with a gold buckle, lid, ribbon and bow" width="380"> | <img src="docs/stretch_assembly.png" alt="The same gift box made rectangular: the band, buckle, ribbon width and bow keep their size" width="380"> |
+
+Both tools write a copy (`<name>_claude.3mf`): the original is never touched unless you ask, and G-code
+already in the file is reported as out of date.
+
+### Assembled preview
+
+`assemble_preview` adds a plate that shows the finished object: every part where Bambu Studio's
+**Assembly view** puts it, gathered in one object, each part keeping its own filament (the images
+above are that plate, as Bambu Studio renders it after slicing). Use it to check a multi-part print
+before starting, or to show what the parts make once glued. It is a preview: skip that plate when
+printing.
+
+Both `stretch_assembly` and `assemble_preview` need the parts placed as in the finished object, in
+Bambu Studio's Assembly view (then save the project). `stretch_assembly` updates that view, so the
+preview can follow straight after.
 
 ### Output files
 
@@ -338,6 +376,10 @@ Full policy: [PRIVACY.md](PRIVACY.md).
 - `.step` and `.obj` files are not read: open them in Bambu Studio and save them as 3MF.
 - The overhang analysis is a geometric estimate: the slicer's warnings are the reference.
 - Filament color is not set: map the AMS slot when opening the file in Bambu Studio.
+- `stretch_assembly` and `assemble_preview` read where the parts sit in Bambu Studio's Assembly view:
+  if the parts were never arranged there, they stop and say so.
+- `stretch_assembly` changes length only in plain slices: a part curved all along an axis (a sphere,
+  a vase) cannot be stretched along it without deforming; use `resize_objects` for those.
 
 ## Troubleshooting
 
