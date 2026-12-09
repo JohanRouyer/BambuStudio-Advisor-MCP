@@ -237,6 +237,7 @@ The PC and the printer must be on the same network.
 | `open_projects` | Projects open in Bambu Studio right now: file path and whether changes are unsaved |
 | `list_objects` | Every object of a 3MF with its real size (mm), position, plate and filament colour |
 | `resize_objects` | Copy of a 3MF with objects resized: to a size, by a factor, or to match another object (`fit_to`), alone or as a group |
+| `stretch_assembly` | Copy of a multi-part 3MF where the assembled object gets a new size without distorting its details: only plain slices change length, fits are kept, bands keep their width, parts on top are just moved |
 | `list_presets` | Process / filament / machine presets compatible with your default printer |
 | `get_preset` | Settings of a preset, inheritance resolved |
 | `compare_presets` | Differences between two presets |

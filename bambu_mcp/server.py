@@ -8,7 +8,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from . import (analysis, config, defaults, geometry, history, layout, materials, prepare, presets, printer, slicer,
-               threemf)
+               stretch, threemf)
 
 Kind = Literal["process", "filament", "machine"]
 Goal = Literal["quality", "balanced", "speed", "strength", "light"]
@@ -222,6 +222,40 @@ def resize_objects(path: Path3mf,
     its own path. Use list_objects first to get names and sizes."""
     return layout.resize(path, objects, size, scale, fit_to, reference, axes, keep_proportions, margin,
                          align_to_target, output_path)
+
+
+@mcp.tool(title="Lengthen an assembly without distorting its details", annotations=OUTPUT)
+def stretch_assembly(path: Path3mf,
+                     size: Annotated[list[float | None], Field(
+                         description="Target size [x, y, z] in mm of the reference part, in the assembly's "
+                                     "axes; null leaves an axis as is.")],
+                     reference: Annotated[str, Field(
+                         description='Name or id of the part that sets the size, e.g. the box body.')],
+                     assembly: Annotated[str | None, Field(
+                         description="Name or id of an object whose parts are the assembled pieces (a copy of "
+                                     "each object, in place). Omit to use Bambu Studio's Assembly view.")] = None,
+                     rigid: Annotated[list[str] | None, Field(
+                         description="Parts only moved, never deformed. Parts that do not meet the reference "
+                                     "(a bow resting on the lid) are added automatically.")] = None,
+                     keep: Annotated[list[str] | None, Field(
+                         description="Parts that must keep their size on every axis.")] = None,
+                     keep_ratio: Annotated[float, Field(
+                         description="Along an axis, parts smaller than this fraction of the reference keep "
+                                     "their size (bands, buckles, labels).", ge=0, le=1)] = 0.3,
+                     min_zone: Annotated[float, Field(
+                         description="Shortest plain slice (mm) allowed to change length.", ge=0)] = 5.0,
+                     output_path: Annotated[str | None, Field(
+                         description="Where to write the copy. Default: <name>_claude.3mf next to the original. "
+                                     "Passing the original's path replaces it: only with the user's agreement.")] = None,
+                     ) -> dict:
+    """Write a copy of a multi-part 3MF project where the assembled object gets a new size (e.g. a square
+    gift box made rectangular) without distorting its details: only plain slices (flat along the axis,
+    with no small part on them) change length, so every fit between parts is kept, bands and buckles keep
+    their width and parts resting on top are only moved. Needs the parts placed as in the finished object:
+    Bambu Studio's Assembly view, or `assembly`. Returns the slices changed per axis and every part's size
+    before/after. Use resize_objects for a plain uniform resize."""
+    return stretch.stretch(path, size, reference, assembly, rigid, keep, keep_ratio, min_zone,
+                           output_path=output_path)
 
 
 @mcp.tool(title="Slice a model", annotations=OUTPUT)
