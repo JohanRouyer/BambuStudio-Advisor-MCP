@@ -19,5 +19,5 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install -r requirements-dev.txt
-      - run: python -m pyflakes bambu_mcp tests
+      - run: python -m pyflakes bambu_mcp tests docs
       - run: python -m pytest tests -q
