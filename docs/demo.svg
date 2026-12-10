@@ -28,6 +28,50 @@
       .bad { fill: #f85149; }
       .code { fill: #79c0ff; }
     }
+    @keyframes s1 { 0%, 2.00% { opacity: 0; transform: translateY(6px); } 4.33%, 89.33% { opacity: 1; transform: none; } 94.67%, 100% { opacity: 0; } }
+    .s1 { animation: s1 15.0s ease-out infinite both; }
+    @keyframes s2 { 0%, 12.67% { opacity: 0; transform: translateY(6px); } 15.00%, 89.33% { opacity: 1; transform: none; } 94.67%, 100% { opacity: 0; } }
+    .s2 { animation: s2 15.0s ease-out infinite both; }
+    @keyframes s3 { 0%, 15.33% { opacity: 0; transform: translateY(6px); } 17.67%, 89.33% { opacity: 1; transform: none; } 94.67%, 100% { opacity: 0; } }
+    .s3 { animation: s3 15.0s ease-out infinite both; }
+    @keyframes r1 { 0%, 18.00% { opacity: 0; transform: translateY(6px); } 20.33%, 89.33% { opacity: 1; transform: none; } 94.67%, 100% { opacity: 0; } }
+    .r1 { animation: r1 15.0s ease-out infinite both; }
+    @keyframes r1b { 0%, 18.67% { transform: scaleX(0); } 24.00%, 100% { transform: scaleX(1); } }
+    .r1 .time, .r1 .weight { transform-box: fill-box; transform-origin: left; animation: r1b 15.0s ease-out infinite both; }
+    @keyframes r2 { 0%, 21.33% { opacity: 0; transform: translateY(6px); } 23.67%, 89.33% { opacity: 1; transform: none; } 94.67%, 100% { opacity: 0; } }
+    .r2 { animation: r2 15.0s ease-out infinite both; }
+    @keyframes r2b { 0%, 22.00% { transform: scaleX(0); } 27.33%, 100% { transform: scaleX(1); } }
+    .r2 .time, .r2 .weight { transform-box: fill-box; transform-origin: left; animation: r2b 15.0s ease-out infinite both; }
+    @keyframes r3 { 0%, 24.67% { opacity: 0; transform: translateY(6px); } 27.00%, 89.33% { opacity: 1; transform: none; } 94.67%, 100% { opacity: 0; } }
+    .r3 { animation: r3 15.0s ease-out infinite both; }
+    @keyframes r3b { 0%, 25.33% { transform: scaleX(0); } 30.67%, 100% { transform: scaleX(1); } }
+    .r3 .time, .r3 .weight { transform-box: fill-box; transform-origin: left; animation: r3b 15.0s ease-out infinite both; }
+    @keyframes r4 { 0%, 28.00% { opacity: 0; transform: translateY(6px); } 30.33%, 89.33% { opacity: 1; transform: none; } 94.67%, 100% { opacity: 0; } }
+    .r4 { animation: r4 15.0s ease-out infinite both; }
+    @keyframes r4b { 0%, 28.67% { transform: scaleX(0); } 34.00%, 100% { transform: scaleX(1); } }
+    .r4 .time, .r4 .weight { transform-box: fill-box; transform-origin: left; animation: r4b 15.0s ease-out infinite both; }
+    @keyframes r5 { 0%, 31.33% { opacity: 0; transform: translateY(6px); } 33.67%, 89.33% { opacity: 1; transform: none; } 94.67%, 100% { opacity: 0; } }
+    .r5 { animation: r5 15.0s ease-out infinite both; }
+    @keyframes r5b { 0%, 32.00% { transform: scaleX(0); } 37.33%, 100% { transform: scaleX(1); } }
+    .r5 .time, .r5 .weight { transform-box: fill-box; transform-origin: left; animation: r5b 15.0s ease-out infinite both; }
+    @keyframes r6 { 0%, 34.67% { opacity: 0; transform: translateY(6px); } 37.00%, 89.33% { opacity: 1; transform: none; } 94.67%, 100% { opacity: 0; } }
+    .r6 { animation: r6 15.0s ease-out infinite both; }
+    @keyframes r6b { 0%, 35.33% { transform: scaleX(0); } 40.67%, 100% { transform: scaleX(1); } }
+    .r6 .time, .r6 .weight { transform-box: fill-box; transform-origin: left; animation: r6b 15.0s ease-out infinite both; }
+    @keyframes s4 { 0%, 37.33% { opacity: 0; transform: translateY(6px); } 39.67%, 89.33% { opacity: 1; transform: none; } 94.67%, 100% { opacity: 0; } }
+    .s4 { animation: s4 15.0s ease-out infinite both; }
+    @keyframes l1 { 0%, 41.33% { opacity: 0; transform: translateY(6px); } 43.67%, 89.33% { opacity: 1; transform: none; } 94.67%, 100% { opacity: 0; } }
+    .l1 { animation: l1 15.0s ease-out infinite both; }
+    @keyframes l2 { 0%, 46.00% { opacity: 0; transform: translateY(6px); } 48.33%, 89.33% { opacity: 1; transform: none; } 94.67%, 100% { opacity: 0; } }
+    .l2 { animation: l2 15.0s ease-out infinite both; }
+    @keyframes l3 { 0%, 50.67% { opacity: 0; transform: translateY(6px); } 53.00%, 89.33% { opacity: 1; transform: none; } 94.67%, 100% { opacity: 0; } }
+    .l3 { animation: l3 15.0s ease-out infinite both; }
+    @keyframes dots { 0%, 5.33% { opacity: 0; } 6.67%, 11.67% { opacity: 1; } 12.67%, 100% { opacity: 0; } }
+    .dots { animation: dots 15.0s linear infinite both; }
+    @keyframes blink { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+    .dots circle { animation: blink .9s ease-in-out infinite; }
+    .dots circle:nth-child(2) { animation-delay: .15s; } .dots circle:nth-child(3) { animation-delay: .3s; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
   </style>
 
   <rect class="bg" x="0.5" y="0.5" width="819" height="559" rx="12"/>
@@ -36,59 +80,61 @@
   <text class="m" x="410" y="23" font-size="13" text-anchor="middle">Claude + Bambu Studio Advisor</text>
 
   <!-- User message -->
-  <rect class="you" x="300" y="54" width="500" height="58" rx="10"/>
+  <g class="s1"><rect class="you" x="300" y="54" width="500" height="58" rx="10"/>
   <text class="t" x="316" y="78" font-size="14">Here's my camera case, print it in Bambu PLA Matte black</text>
-  <text class="code" x="316" y="99" font-size="13">C:\Users\me\Downloads\case.3mf</text>
+  <text class="code" x="316" y="99" font-size="13">C:\Users\me\Downloads\case.3mf</text></g>
+
+  <g class="dots" fill="#8b949e"><circle cx="40" cy="150" r="4"/><circle cx="54" cy="150" r="4"/><circle cx="68" cy="150" r="4"/></g>
 
   <!-- Claude answer -->
-  <rect class="claude" x="20" y="128" width="780" height="412" rx="10"/>
-  <text class="m" x="40" y="154" font-size="13">4 plates · project made for an X1C, converted to your P1S · 6 variants sliced in parallel</text>
+  <g class="s2"><rect class="claude" x="20" y="128" width="780" height="412" rx="10"/>
+  <text class="m" x="40" y="154" font-size="13">4 plates · project made for an X1C, converted to your P1S · 6 variants sliced in parallel</text></g>
 
-  <text class="h" x="40" y="188" font-size="14">Variant</text>
+  <g class="s3"><text class="h" x="40" y="188" font-size="14">Variant</text>
   <text class="h" x="200" y="188" font-size="14">Time</text>
   <text class="h" x="300" y="188" font-size="14">Weight</text>
   <text class="h" x="410" y="188" font-size="14">vs original</text>
-  <line x1="40" y1="198" x2="780" y2="198" stroke="#8b949e" stroke-opacity="0.4"/>
+  <line x1="40" y1="198" x2="780" y2="198" stroke="#8b949e" stroke-opacity="0.4"/></g>
 
   <!-- rows: bars scale time to 12 h = 200 px, weight to 550 g = 140 px -->
   <g font-size="14">
-    <text class="t" x="40" y="226">Original</text>
+    <g class="r1"><text class="t" x="40" y="226">Original</text>
     <text class="t" x="200" y="226">9 h 11</text><text class="t" x="300" y="226">459.3 g</text>
     <text class="m" x="410" y="226">-</text>
-    <rect class="time" x="560" y="214" width="153" height="7" rx="3"/><rect class="weight" x="560" y="224" width="117" height="7" rx="3"/>
+    <rect class="time" x="560" y="214" width="153" height="7" rx="3"/><rect class="weight" x="560" y="224" width="117" height="7" rx="3"/></g>
 
-    <rect class="rec" x="30" y="240" width="760" height="34" rx="6"/>
+    <g class="r2"><rect class="rec" x="30" y="240" width="760" height="34" rx="6"/>
     <text class="h" x="40" y="262">Balanced ✓</text>
     <text class="h" x="200" y="262">9 h 32</text><text class="h" x="300" y="262">454.1 g</text>
     <text class="m" x="410" y="262">+0 h 21 · -5.2 g</text>
-    <rect class="time" x="560" y="250" width="159" height="7" rx="3"/><rect class="weight" x="560" y="260" width="116" height="7" rx="3"/>
+    <rect class="time" x="560" y="250" width="159" height="7" rx="3"/><rect class="weight" x="560" y="260" width="116" height="7" rx="3"/></g>
 
-    <text class="t" x="40" y="298">Quality</text>
+    <g class="r3"><text class="t" x="40" y="298">Quality</text>
     <text class="t" x="200" y="298">10 h 53</text><text class="t" x="300" y="298">455.6 g</text>
     <text class="m" x="410" y="298">+1 h 42 · -3.8 g</text>
-    <rect class="time" x="560" y="286" width="181" height="7" rx="3"/><rect class="weight" x="560" y="296" width="116" height="7" rx="3"/>
+    <rect class="time" x="560" y="286" width="181" height="7" rx="3"/><rect class="weight" x="560" y="296" width="116" height="7" rx="3"/></g>
 
-    <text class="t" x="40" y="334">Speed</text>
+    <g class="r4"><text class="t" x="40" y="334">Speed</text>
     <text class="t" x="200" y="334">7 h 29</text><text class="t" x="300" y="334">379.4 g</text>
     <text class="good" x="410" y="334">-1 h 42 · -79.9 g</text>
-    <rect class="time" x="560" y="322" width="125" height="7" rx="3"/><rect class="weight" x="560" y="332" width="97" height="7" rx="3"/>
+    <rect class="time" x="560" y="322" width="125" height="7" rx="3"/><rect class="weight" x="560" y="332" width="97" height="7" rx="3"/></g>
 
-    <text class="t" x="40" y="370">Light</text>
+    <g class="r5"><text class="t" x="40" y="370">Light</text>
     <text class="t" x="200" y="370">7 h 43</text><text class="t" x="300" y="370">377.2 g</text>
     <text class="good" x="410" y="370">-1 h 28 · -82.1 g</text>
-    <rect class="time" x="560" y="358" width="129" height="7" rx="3"/><rect class="weight" x="560" y="368" width="96" height="7" rx="3"/>
+    <rect class="time" x="560" y="358" width="129" height="7" rx="3"/><rect class="weight" x="560" y="368" width="96" height="7" rx="3"/></g>
 
-    <text class="t" x="40" y="406">Strength</text>
+    <g class="r6"><text class="t" x="40" y="406">Strength</text>
     <text class="t" x="200" y="406">10 h 41</text><text class="t" x="300" y="406">524.7 g</text>
     <text class="bad" x="410" y="406">+1 h 30 · +65.4 g</text>
-    <rect class="time" x="560" y="394" width="178" height="7" rx="3"/><rect class="weight" x="560" y="404" width="134" height="7" rx="3"/>
+    <rect class="time" x="560" y="394" width="178" height="7" rx="3"/><rect class="weight" x="560" y="404" width="134" height="7" rx="3"/></g>
   </g>
-  <rect class="time" x="560" y="424" width="10" height="7" rx="3"/><text class="m" x="576" y="431" font-size="12">time</text>
-  <rect class="weight" x="620" y="424" width="10" height="7" rx="3"/><text class="m" x="636" y="431" font-size="12">weight</text>
+  <g class="s4"><rect class="time" x="560" y="424" width="10" height="7" rx="3"/><text class="m" x="576" y="431" font-size="12">time</text>
+  <rect class="weight" x="620" y="424" width="10" height="7" rx="3"/><text class="m" x="636" y="431" font-size="12">weight</text></g>
 
-  <line x1="40" y1="446" x2="780" y2="446" stroke="#8b949e" stroke-opacity="0.4"/>
-  <text class="t" x="40" y="472" font-size="14">✅ Balanced: tuned speeds and accelerations, about the same time and weight as the original.</text>
-  <text class="t" x="40" y="496" font-size="14">⚠️ Filament max flow (22 mm³/s) caps inner wall speed: the filament is the limit.</text>
-  <text class="t" x="40" y="522" font-size="14">📁 Ready to print:</text>
-  <text class="code" x="170" y="522" font-size="13">output\case\balanced\…\result.3mf</text>
+  <g class="l1"><line x1="40" y1="446" x2="780" y2="446" stroke="#8b949e" stroke-opacity="0.4"/>
+  <text class="t" x="40" y="472" font-size="14">✅ Balanced: tuned speeds and accelerations, about the same time and weight as the original.</text></g>
+  <g class="l2"><text class="t" x="40" y="496" font-size="14">⚠️ Filament max flow (22 mm³/s) caps inner wall speed: the filament is the limit.</text></g>
+  <g class="l3"><text class="t" x="40" y="522" font-size="14">📁 Ready to print:</text>
+  <text class="code" x="170" y="522" font-size="13">output\case\balanced\…\result.3mf</text></g>
 </svg>
