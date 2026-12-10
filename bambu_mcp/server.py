@@ -224,24 +224,43 @@ def resize_objects(path: Path3mf,
                          align_to_target, output_path)
 
 
-@mcp.tool(title="Add a plate showing the assembled object", annotations=OUTPUT)
+@mcp.tool(title="Add plates showing the assembled and exploded object", annotations=OUTPUT)
 def assemble_preview(path: Path3mf,
                      objects: Annotated[list[str] | None, Field(
                          description="Names or ids of the parts to show. Omit for every object placed in "
-                                     "Bambu Studio's Assembly view.")] = None,
-                     name: Annotated[str, Field(description="Name of the assembled object.")] = "Assembled",
+                                     "Bambu Studio's Assembly view (earlier previews left out).")] = None,
+                     views: Annotated[list[Literal["assembled", "exploded"]] | None, Field(
+                         description="Plates to add, one per view: 'assembled' (the finished object) and "
+                                     "'exploded' (the same parts pulled apart). Default: both.")] = None,
+                     assembly: Annotated[str | None, Field(
+                         description="Name or id of an object that holds a copy of every part, in place (an "
+                                     "assembly made by hand, or an earlier preview). Omit to use Bambu "
+                                     "Studio's Assembly view.")] = None,
+                     gap: Annotated[float | None, Field(
+                         description="Exploded view: space in mm between parts pulled apart. Default: 10% "
+                                     "of the assembly's largest size (at least 5 mm), made smaller if the "
+                                     "view would be taller than the printer.")] = None,
+                     name: Annotated[str, Field(
+                         description="Name of the assembled object; the exploded one adds ' (exploded)'.")
+                     ] = "Assembled",
                      plate_name: Annotated[str, Field(
-                         description="Name of the new plate.")] = "Assembled - do not print",
+                         description="Name of the assembled view's plate.")] = "Assembled - do not print",
+                     exploded_plate_name: Annotated[str, Field(
+                         description="Name of the exploded view's plate.")] = "Exploded - do not print",
                      output_path: Annotated[str | None, Field(
                          description="Where to write the copy. Default: <name>_claude.3mf next to the original. "
                                      "Passing the original's path replaces it: only with the user's agreement.")] = None,
                      ) -> dict:
-    """Write a copy of a multi-part 3MF project with one more plate that shows the finished object: every
-    part where Bambu Studio's Assembly view puts it, gathered in one object, each part in its own filament
-    colour. It is a preview to look at in Bambu Studio (or in the plate thumbnail after slicing), not a
-    plate to print. Needs the parts arranged in the Assembly view. Returns the plate number, the
-    assembled size and the parts."""
-    return preview.assemble(path, objects, name, plate_name, output_path)
+    """Write a copy of a multi-part 3MF project with new plates that show the finished object, each part in
+    its own filament colour: 'assembled' puts every part where Bambu Studio's Assembly view (or the
+    `assembly` object) puts it; 'exploded' pulls the same parts apart: the biggest part stays, a lid
+    goes up, a base down, a part on a side out to that side, a band around the body up, each clear of
+    the others by `gap`. They are previews to look at in Bambu Studio (or in the plate thumbnails
+    after slicing), not plates to print. Needs the parts arranged in the Assembly view, or an
+    assembled object. Returns each plate's number, size and, for the exploded view, where each part
+    went."""
+    return preview.assemble(path, objects, name, plate_name, output_path, views, assembly, gap,
+                            exploded_plate_name)
 
 @mcp.tool(title="Lengthen an assembly without distorting its details", annotations=OUTPUT)
 def stretch_assembly(path: Path3mf,

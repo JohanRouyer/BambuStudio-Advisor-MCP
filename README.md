@@ -241,7 +241,7 @@ The PC and the printer must be on the same network.
 | `list_objects` | Every object of a 3MF with its real size (mm), position, plate and filament colour |
 | `resize_objects` | Copy of a 3MF with objects resized: to a size, by a factor, or to match another object (`fit_to`), alone or as a group |
 | `stretch_assembly` | Copy of a multi-part 3MF where the assembled object gets a new size without distorting its details: only plain slices change length, fits are kept, bands keep their width, parts on top are just moved |
-| `assemble_preview` | Copy of a multi-part 3MF with one more plate showing the finished object: every part where the Assembly view puts it, each in its filament colour |
+| `assemble_preview` | Copy of a multi-part 3MF with two more plates, each part in its filament colour: the finished object (every part where the Assembly view puts it) and an exploded view (the same parts pulled apart) |
 | `list_presets` | Process / filament / machine presets compatible with your default printer |
 | `get_preset` | Settings of a preset, inheritance resolved |
 | `compare_presets` | Differences between two presets |
@@ -310,17 +310,33 @@ Three ways, from the simplest:
 Both tools write a copy (`<name>_claude.3mf`): the original is never touched unless you ask, and G-code
 already in the file is reported as out of date.
 
-### Assembled preview
+### Assembled and exploded preview
 
-`assemble_preview` adds a plate that shows the finished object: every part where Bambu Studio's
-**Assembly view** puts it, gathered in one object, each part keeping its own filament (the images
-above are that plate, as Bambu Studio renders it after slicing). Use it to check a multi-part print
-before starting, or to show what the parts make once glued. It is a preview: skip that plate when
+`assemble_preview` adds two plates, each part keeping its own filament:
+
+- **Assembled**: the finished object, every part where Bambu Studio's **Assembly view** puts it,
+  gathered in one object (the images above are that plate, as Bambu Studio renders it after slicing).
+- **Exploded**: the same parts pulled apart, so each one can be seen. The biggest part stays; every
+  other part leaves along the axis where it sticks out most: a lid goes up, a tray down, a band or a
+  buckle out to its side. A part never leaves along an axis where it wraps the body: a ring around a
+  box goes up or down, a U-shaped belt slides off its open side. Each one clears the parts already in
+  its way by `gap` (default: 10% of the object's largest size, made smaller if the view would be
+  taller than the printer). Bambu Studio refuses to slice an object with empty layers, so thin 2 mm posts, on the
+  explosion axis, join the parts pulled apart vertically. The report says where each part went.
+
+| Exploded view of the gift (`gap=22`) |
+|---|
+| <img src="docs/assemble_exploded.png" alt="The square gift pulled apart: tray, black belt, box with its band and buckle out to the front, lid, ribbon and bow above, joined by thin posts" width="380"> |
+
+`views` picks one of the two plates (`["exploded"]`). Use them to check a multi-part print before
+starting, or to show what the parts make once glued. They are previews: skip those plates when
 printing.
 
 Both `stretch_assembly` and `assemble_preview` need the parts placed as in the finished object, in
 Bambu Studio's Assembly view (then save the project). `stretch_assembly` updates that view, so the
-preview can follow straight after.
+preview can follow straight after. If the parts were assembled by hand in one object instead (a copy
+of every part, in place), give its name as `assembly`. Objects that are copies of the others (an
+earlier preview) are left out.
 
 ### Output files
 
@@ -376,8 +392,11 @@ Full policy: [PRIVACY.md](PRIVACY.md).
 - `.step` and `.obj` files are not read: open them in Bambu Studio and save them as 3MF.
 - The overhang analysis is a geometric estimate: the slicer's warnings are the reference.
 - Filament color is not set: map the AMS slot when opening the file in Bambu Studio.
-- `stretch_assembly` and `assemble_preview` read where the parts sit in Bambu Studio's Assembly view:
-  if the parts were never arranged there, they stop and say so.
+- `stretch_assembly` and `assemble_preview` read where the parts sit in Bambu Studio's Assembly view
+  (or in an assembled object given as `assembly`): if the parts were never arranged there, they stop
+  and say so.
+- The exploded view moves each part along one axis only, chosen from where it sits: check the
+  report's directions on unusual assemblies.
 - `stretch_assembly` changes length only in plain slices: a part curved all along an axis (a sphere,
   a vase) cannot be stretched along it without deforming; use `resize_objects` for those.
 
