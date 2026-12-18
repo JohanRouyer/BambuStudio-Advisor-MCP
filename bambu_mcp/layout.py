@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import geometry
+from . import config, geometry
 
 MODEL = "3D/3dmodel.model"
 PROJECT = "Metadata/project_settings.config"
@@ -338,7 +338,7 @@ def resize(path: str, objects_: list[str], size: list | None = None, scale=None,
 
 
 def _recent_projects() -> list[str]:
-    conf = Path(os.environ.get("APPDATA", "")) / "BambuStudio" / "BambuStudio.conf"
+    conf = config.data_dir() / "BambuStudio.conf"
     if not conf.exists():
         return []
     text = conf.read_text(encoding="utf-8", errors="replace")
@@ -348,6 +348,8 @@ def _recent_projects() -> list[str]:
 
 
 def _windows() -> list[dict]:
+    if not config.IS_WINDOWS:
+        return []  # Window titles are read with tasklist: Windows only.
     try:
         out = subprocess.run(["tasklist", "/V", "/FO", "CSV", "/FI", "IMAGENAME eq bambu-studio.exe"],
                              capture_output=True, text=True, encoding="oem", errors="replace", timeout=15).stdout
@@ -380,6 +382,10 @@ def open_projects() -> dict:
                          "file_exists": bool(path and Path(path).exists()),
                          "file_saved_at": datetime.datetime.fromtimestamp(saved).isoformat(
                              timespec="seconds") if saved else None})
+    if not config.IS_WINDOWS:
+        return {"count": 0, "projects": [], "recent_projects": recent[:10],
+                "note": "Open windows cannot be detected on Linux. recent_projects lists the files last "
+                        "opened in Bambu Studio; ask the user to save (Ctrl+S) before using one."}
     note = ("Tools read the file on disk: if unsaved_changes is true, ask the user to save in Bambu Studio "
             "(Ctrl+S) first, otherwise their latest changes are missing.")
     return {"count": len(projects), "projects": projects, "note": note}

@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -126,7 +127,7 @@ def run(models: list[str], machine: str | None = None, process: str | None = Non
     the project's process is kept. `plate` 0: every plate, in a single result.3mf.
     An identical slice already done comes back from the cache (`cached`: true)."""
     exe = config.executable()
-    if not exe.exists():
+    if not config.slicer_available():
         raise FileNotFoundError(f"Bambu Studio not found: {exe}")
     model_paths = [Path(m).resolve() for m in models]
     for m in model_paths:
@@ -148,8 +149,9 @@ def run(models: list[str], machine: str | None = None, process: str | None = Non
         filaments = filaments + filaments[-1:] * (_filament_slots(model_paths) - len(filaments))
 
     # Short folder: the CLI fails when the working path is too long.
-    work = Path(tempfile.mkdtemp(prefix="bmcp_"))
-    args = [str(exe), "--debug", "1"]
+    work = Path(tempfile.mkdtemp(prefix="bmcp_", dir=config.temp_root()))
+    cmd = config.slicer_command(work)
+    args = cmd + ["--debug", "1"]
     applied: dict = {}
     if machine:
         _flatten("machine", machine, None, work / "machine.json")
@@ -188,7 +190,7 @@ def run(models: list[str], machine: str | None = None, process: str | None = Non
         local_models.append(f"in/{m.name}")
     args += ["--export-3mf", "result.3mf", "--outputdir", "out"] + local_models
 
-    key = _cache_key(exe, args, [project_overrides, convert_to], model_paths, work)
+    key = _cache_key(exe, args[len(cmd):], [project_overrides, convert_to], model_paths, work)
     overrides = {**(filament_overrides or {}), **(process_overrides or {})}
     cached = _cache_get(key)
     if cached:
@@ -207,7 +209,7 @@ def run(models: list[str], machine: str | None = None, process: str | None = Non
         except subprocess.TimeoutExpired:
             shutil.rmtree(work, ignore_errors=True)
             raise TimeoutError(f"Bambu Studio did not answer within {timeout_s} s, twice in a row. "
-                               "Close any bambu-studio.exe left running (Task Manager) and try again.") from None
+                               "Close any Bambu Studio CLI process left running and try again.") from None
     elapsed = round(time.time() - started, 1)
 
     out_dir = work / "out"
@@ -257,12 +259,19 @@ def run(models: list[str], machine: str | None = None, process: str | None = Non
 
 
 def _run_cli(args: list, work: Path, timeout_s: int) -> subprocess.CompletedProcess:
-    proc = subprocess.Popen(args, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    proc = subprocess.Popen(args, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                            start_new_session=not config.IS_WINDOWS)
     try:
         out, err = proc.communicate(timeout=timeout_s)
     except subprocess.TimeoutExpired:
         # Kill the whole tree: the CLI may have started child processes.
-        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+        if config.IS_WINDOWS:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+        else:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                pass
         try:
             proc.communicate(timeout=10)
         except subprocess.TimeoutExpired:
@@ -292,8 +301,9 @@ def _unique_dir(project: str, variant: str, name: str) -> Path:
 def _cache_key(exe: Path, args: list, project_edits: list, model_paths: list[Path], work: Path) -> str:
     """Fingerprint of everything that changes the result: models, flattened presets, overrides, options, version."""
     h = hashlib.sha256()
-    h.update(f"{exe}|{exe.stat().st_mtime_ns}".encode())
-    h.update(json.dumps([args[1:], project_edits], sort_keys=True).encode())
+    stamp = exe.stat().st_mtime_ns if exe.exists() else 0
+    h.update(f"{exe}|{stamp}".encode())
+    h.update(json.dumps([args, project_edits], sort_keys=True).encode())
     for path in model_paths + sorted(work.glob("*.json")):
         h.update(path.read_bytes())
     return h.hexdigest()[:32]

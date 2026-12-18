@@ -13,5 +13,5 @@ dependencies = [
 
 [tool.uv]
 package = false
-# The connector drives bambu-studio.exe: only Windows is supported.
-environments = ["sys_platform == 'win32'"]
+# The connector drives the Bambu Studio CLI: Windows and Linux (native, AppImage or Flatpak).
+environments = ["sys_platform == 'win32'", "sys_platform == 'linux'"]

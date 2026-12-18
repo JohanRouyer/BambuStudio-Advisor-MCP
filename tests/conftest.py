@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from bambu_mcp import config  # noqa: E402
 
-HAS_BAMBU = config.executable().exists()
+HAS_BAMBU = config.slicer_available()
 needs_bambu = pytest.mark.skipif(not HAS_BAMBU, reason="Bambu Studio not installed")
 
 

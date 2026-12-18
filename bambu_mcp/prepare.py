@@ -23,7 +23,7 @@ def prepare(models: list[str], material: str = "PLA", goal: str = "balanced", co
     filament = guide["filament_preset"]
     decisions = [f"Material {mat_name}: preset {filament}."]
 
-    work = Path(tempfile.mkdtemp(prefix="bmcp_prep_"))
+    work = Path(tempfile.mkdtemp(prefix="bmcp_prep_", dir=config.temp_root()))
     try:
         inputs, analyses, needs_support, needs_brim, orient_3mf = [], [], False, bool(mat.get("brim")), False
         for model in models:

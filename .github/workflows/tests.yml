@@ -7,11 +7,12 @@ on:
 
 jobs:
   tests:
-    # The connector targets Windows. Bambu Studio is not installed on the runner,
+    # The connector targets Windows and Linux. Bambu Studio is not installed on the runners,
     # so the integration tests that slice real models are skipped.
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
+        os: [windows-latest, ubuntu-latest]
         python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
