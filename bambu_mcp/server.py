@@ -457,7 +457,8 @@ def connector_info() -> dict:
     build plate and filament, then call setup_defaults."""
     p = config.printer()
     return {"setup_needed": config.setup_needed(), "defaults": defaults.current(),
-            "bambu_studio": str(config.executable()), "exists": config.executable().exists(),
+            "bambu_studio": str(config.executable()), "exists": config.slicer_available(),
+            "command": config.slicer_command(),
             "user_presets": str(config.user_presets_dir()), "output_dir": str(config.output_dir()),
             "config_file": str(config.CONFIG_FILE),
             "printer_configured": all(p.get(k) for k in ("host", "serial", "access_code")),

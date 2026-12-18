@@ -6,6 +6,7 @@
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 ![MCP server](https://img.shields.io/badge/MCP-server-8A2BE2.svg)
 ![Windows](https://img.shields.io/badge/platform-Windows-0078D6.svg)
+![Linux](https://img.shields.io/badge/platform-Linux-FCC624.svg)
 
 Hand Claude an STL or 3MF file: it analyzes the part, asks which filament you use, slices several
 variants with the real Bambu Studio engine, compares time and weight, then gives you a `.3mf`
@@ -45,6 +46,7 @@ your printer, build plate and usual filament.
 - [Example](#example)
 - [Requirements](#requirements)
 - [Installation](#installation)
+- [Linux](#linux)
 - [Configuration](#configuration)
 - [Available tools](#available-tools)
 - [How it works](#how-it-works)
@@ -121,8 +123,8 @@ connector (installed with the plugin, or by hand in [step 4](#4-install-the-3d-p
 
 | | |
 |---|---|
-| System | **Windows 10 or 11** |
-| Bambu Studio | Installed (default path: `C:\Program Files\Bambu Studio`) and launched at least once |
+| System | **Windows 10 or 11**, or **Linux** (see [Linux](#linux)) |
+| Bambu Studio | Installed (Windows default path: `C:\Program Files\Bambu Studio`; Linux: Flatpak `com.bambulab.BambuStudio`, `bambu-studio` on the PATH, or an AppImage) and launched at least once |
 | Python | **3.10 or newer** ([python.org](https://www.python.org/downloads/)), or [uv](https://docs.astral.sh/uv/) for the Claude plugin |
 | Claude | [Claude Code](https://claude.com/claude-code) (terminal, desktop app or IDE) or Claude Desktop |
 | Git | To clone the repository (or download the ZIP from GitHub) |
@@ -223,6 +225,46 @@ the Cool Plate"*.
 To check the installation, ask *"show me the bambu-studio connector info"*: the answer should contain
 `"exists": true` for Bambu Studio and the path of your presets.
 
+### Linux
+
+The connector runs the Bambu Studio command line, so it needs no window and works with the GUI open.
+It finds Bambu Studio by itself, in this order:
+
+1. `bambu_studio_cmd` in `config.json`: any command, e.g. an AppImage
+   (`"bambu_studio_cmd": "/home/me/Apps/Bambu_Studio.AppImage"`);
+2. `bambu_studio_dir` in `config.json`: a folder holding the `bambu-studio` binary;
+3. `bambu-studio` on the `PATH` (distribution package, AUR…);
+4. the Flathub **Flatpak** `com.bambulab.BambuStudio`, started with `flatpak run`.
+
+Presets are read from `~/.var/app/com.bambulab.BambuStudio/config/BambuStudio` (Flatpak) or
+`~/.config/BambuStudio`; set `bambu_data_dir` if yours live elsewhere. Slicing work folders go to
+`~/.cache/bambu-studio-advisor`, because the Flatpak cannot see the system `/tmp`. Each Flatpak slice
+also gets its own `TMPDIR`: Flatpak instances run in separate PID namespaces, and parallel slices
+would otherwise share Bambu Studio's temporary files.
+
+**Option A (Claude plugin)** works as on Windows, with `uv` installed (your distribution's package
+or the [official installer](https://docs.astral.sh/uv/getting-started/installation/)):
+
+```text
+/plugin marketplace add JohanRouyer/BambuStudio-Advisor-MCP
+/plugin install bambu-studio-advisor@bambu-studio-advisor
+```
+
+**Option B (manual)**:
+
+```bash
+git clone https://github.com/JohanRouyer/BambuStudio-Advisor-MCP.git ~/.local/share/BambuStudio-Advisor-MCP
+cd ~/.local/share/BambuStudio-Advisor-MCP
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+claude mcp add --scope user bambu-studio -- "$PWD/.venv/bin/python" "$PWD/run_server.py"
+# optional, the 3d-printing skill:
+mkdir -p ~/.claude/skills && cp -r skills/3d-printing ~/.claude/skills/
+```
+
+Not available on Linux: `open_projects` cannot list the open Bambu Studio windows (it returns the
+recently opened projects instead).
+
 ## Configuration
 
 Defaults are set by talking to Claude (see [First use](#5-first-use)): it writes them to
@@ -240,8 +282,10 @@ Copy-Item config.example.json config.json
 | `default_bed_type` | Build plate used when slicing | the project's |
 | `default_filament` | Filament offered first, and used for an STL without a specified filament | PLA Basic |
 | `output_dir` | Results folder | `output\` in the project |
-| `bambu_studio_dir` | Bambu Studio install folder | `C:\Program Files\Bambu Studio` |
-| `bambu_data_dir` | Bambu Studio data folder | `%APPDATA%\BambuStudio` |
+| `bambu_studio_dir` | Bambu Studio install folder | `C:\Program Files\Bambu Studio`; Linux: found automatically |
+| `bambu_studio_cmd` | Linux: command that starts the Bambu Studio CLI (AppImage, wrapper script) | Flatpak or `bambu-studio` |
+| `bambu_profiles_dir` | Folder of the Bambu system profiles (`…/profiles/BBL`) | found automatically |
+| `bambu_data_dir` | Bambu Studio data folder | `%APPDATA%\BambuStudio`; Linux: Flatpak or `~/.config/BambuStudio` |
 | `user_id` | Bambu account whose user presets are read | the first account found |
 | `printer` | Printer connection over the local network (see below) | empty |
 
@@ -419,7 +463,7 @@ Full policy: [PRIVACY.md](PRIVACY.md).
 
 ## Known limitations
 
-- **Windows only** for now (Windows paths, `taskkill`, `tasklist`).
+- **Windows and Linux.** macOS is not supported. On Linux, `open_projects` cannot see open windows.
 - Recipes and material advice are tuned on a **0.4 mm nozzle** (on a P1S): they remain valid on other
   Bambu printers, but have not been fine-tuned there.
 - `.step` and `.obj` files are not read: open them in Bambu Studio and save them as 3MF.
